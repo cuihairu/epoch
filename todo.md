@@ -1,5 +1,13 @@
 # Epoch TODO
 
+## 对抗审查发现(2026-12-03)
+
+> 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/epoch.md`。
+
+- [ ] AUDIT-IRON [P1] 全局铁律①注释语言 FAIL:1 个文件,1 行中文注释(native/CMakeLists.txt:28)(2026-12-03 对抗审查,发现 ①)
+
+- [ ] AUDIT-P2-1 [P2] `state` 累加器跨语言分叉
+
 ## 文档一致性审计（2026-11-02）
 - [x] 文档与源码一致性审计三桶六步执行，12 项差异全部修复（commit 1948936，docs build 16 页绿）
 - [x] README 徽章/链接逐条可达验证，26 条均 200，徽章单行居中，logo 资产存在（commit 1948936）
