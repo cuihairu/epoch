@@ -25,7 +25,7 @@ if (EXISTS ${AERON_CLIENT_DIR}/CMakeLists.txt)
     add_definitions(-DAERON_VERSION_GITSHA="${AERON_VERSION_GITSHA}")
     set(AERON_INSTALL_TARGETS OFF CACHE BOOL "" FORCE)
 
-    # 为 Linux/Unix 系统设置 -fPIC,确保静态库可用于共享库
+    # Enable -fPIC on Linux/Unix so the Aeron static library can link into the shared epoch_aeron library
     if (UNIX AND NOT APPLE)
         set(CMAKE_POSITION_INDEPENDENT_CODE ON)
         set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC")
