@@ -2,11 +2,13 @@
 
 ## 对抗审查发现(2026-12-03)
 
+本区 2 条已闭环（2026-12-03 执行 dispatch 2026-12-03：24bf725、26aeac8；勾账 9a25951、见本节末行）。
+
 > 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/epoch.md`。
 
 - [x] AUDIT-IRON [P1] 全局铁律①注释语言 FAIL:1 个文件,1 行中文注释(native/CMakeLists.txt:28)(2026-12-03 对抗审查,发现 ①)——已修：commit 24bf725（该行译为英文「Enable -fPIC on Linux/Unix so the Aeron static library can link into the shared epoch_aeron library」，语义不变；复检全仓非 docs tracked 文件 CJK 扫描 0 命中（`git ls-files` 除 docs/、todo.md、.github/、*.md|txt 共 76 文件）；native/build 重配置+重建+ctest 1/1 绿）
 
-- [ ] AUDIT-P2-1 [P2] `state` 累加器跨语言分叉
+- [x] AUDIT-P2-1 [P2] `state` 累加器跨语言分叉——已修：commit 26aeac8。定契约（六语言统一）：`state` 累加器域 = 有符号 int64、二进制补码环绕、跨 epoch 边界累加不清零，stateHash 输入取环绕后十进制文本；Python `_wrap_int64`（python/epoch/engine.py:9-18、:58）、Node `BigInt.asIntN(64, …)`（node/src/index.ts:58-59）、C++ 新增 `add_wrapped` 去 UB（cpp/src/engine.cpp:12-32、:74，无符号 modular 加 + 位模式受控解码，C++17 下不再依赖实现定义）；Go/Java/C# 原为原生环绕，仅在累加处补一行契约注释（go/epoch.go:62、Engine.java:65、Engine.cs:89）。共享向量钉死两条边界（test-vectors/epoch_vector_v1.txt：epoch 3 先 -8/-7 抵消 epoch 1/2 带入的 15 再 2^63-1→+1→INT64_MIN、epoch 4 INT64_MIN→-1→INT64_MAX，E 行 c449ee077b957854 / 1fe14169ec74b9c8），六语言既有向量用例直接覆盖跨语言一致；另各语言新增边界单测（go/epoch_test.go TestProcessMessagesWrapsInt64State、cpp/tests/core_test.cpp test_engine_state_wraps_int64、java VectorTestMain、dotnet VectorTests.ProcessMessagesWrapsInt64State、python test_process_messages_wraps_int64_state、node processMessages wraps the int64 state accumulator）。契约写入 docs/guide/protocol.md「累加器与 stateHash 定义域」节。**红先实证**：预修 Python（git show HEAD:python/epoch/engine.py）在同一 2^63 输入得 state=9223372036854775808 / hash=1fe14069ec74b815，与审查报告记载的分叉值一致；修复后六语言同值 -9223372036854775808 / c449ee077b957854
 
 ## 文档一致性审计（2026-11-02）
 - [x] 文档与源码一致性审计三桶六步执行，12 项差异全部修复（commit 1948936，docs build 16 页绿）
