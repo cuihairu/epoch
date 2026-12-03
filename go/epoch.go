@@ -53,6 +53,8 @@ func ProcessMessages(messages []Message) []EpochResult {
 			})
 			currentEpoch = message.Epoch
 		}
+		// int64 wraps on overflow by contract: the protocol pins the state domain to
+		// int64 so the stateHash input matches the other language implementations.
 		state += message.Payload
 	}
 	if hasEpoch {

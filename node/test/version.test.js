@@ -102,6 +102,27 @@ test("processMessages keeps full 64-bit precision", () => {
   assert.equal(results[0].hash, epoch.fnv1a64Hex(`state:${big}`));
 });
 
+test("processMessages wraps the int64 state accumulator", () => {
+  // BigInt is arbitrary precision: without the fold the accumulator would keep growing
+  // past 2^63-1 and the stateHash input would diverge from the other languages.
+  const max = 9223372036854775807n;
+  const min = -9223372036854775808n;
+  const messages = [
+    { epoch: 3n, channelId: 1n, sourceId: 1n, sourceSeq: 1n, schemaId: 1n, qos: 0, payload: max },
+    { epoch: 3n, channelId: 1n, sourceId: 2n, sourceSeq: 1n, schemaId: 1n, qos: 0, payload: 1n },
+    { epoch: 4n, channelId: 1n, sourceId: 1n, sourceSeq: 1n, schemaId: 1n, qos: 0, payload: -1n }
+  ];
+
+  const results = epoch.processMessages(messages);
+  assert.equal(results.length, 2);
+  assert.equal(results[0].epoch, 3n);
+  assert.equal(results[0].state, min);
+  assert.equal(results[0].hash, "c449ee077b957854");
+  assert.equal(results[1].epoch, 4n);
+  assert.equal(results[1].state, max);
+  assert.equal(results[1].hash, "1fe14169ec74b9c8");
+});
+
 test("InMemoryTransport polls and closes", () => {
   const transport = new epoch.InMemoryTransport();
   transport.send({ payload: 1n });

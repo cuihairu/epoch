@@ -59,6 +59,19 @@ public final class VectorTestMain {
         ensure(sampleResults.get(2).epoch == 3 && sampleResults.get(2).state == 10 &&
             "8e2e70ff6abccccd".equals(sampleResults.get(2).hash), "Sample epoch 3 mismatch");
 
+        // Pins the int64 two's-complement wrap of the state accumulator at both
+        // boundaries so the stateHash input matches the other language implementations.
+        List<Engine.Message> wrapMessages = new ArrayList<>();
+        wrapMessages.add(new Engine.Message(3, 1, 1, 1, 1, 0, Long.MAX_VALUE));
+        wrapMessages.add(new Engine.Message(3, 1, 2, 1, 1, 0, 1L));
+        wrapMessages.add(new Engine.Message(4, 1, 1, 1, 1, 0, -1L));
+        List<Engine.EpochResult> wrapResults = Engine.processMessages(wrapMessages);
+        ensure(wrapResults.size() == 2, "State wrap result count mismatch");
+        ensure(wrapResults.get(0).state == Long.MIN_VALUE &&
+            "c449ee077b957854".equals(wrapResults.get(0).hash), "State wrap up mismatch");
+        ensure(wrapResults.get(1).state == Long.MAX_VALUE &&
+            "1fe14169ec74b9c8".equals(wrapResults.get(1).hash), "State wrap down mismatch");
+
         InMemoryTransport transport = new InMemoryTransport();
         transport.send(new Engine.Message(1, 1, 1, 1, 100, 0, 1));
         transport.send(new Engine.Message(1, 1, 1, 2, 100, 0, 2));

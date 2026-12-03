@@ -65,6 +65,19 @@ class VectorTest(unittest.TestCase):
         self.assertEqual(results[1], epoch.EpochResult(2, 6, "c3c43bf01be7b236"))
         self.assertEqual(results[2], epoch.EpochResult(3, 10, "8e2e70ff6abccccd"))
 
+    def test_process_messages_wraps_int64_state(self):
+        # Pins the two's-complement wrap at both boundaries, so Python's arbitrary
+        # precision int cannot diverge from the other language implementations.
+        messages = [
+            epoch.Message(3, 1, 1, 1, 1, 0, 2**63 - 1),
+            epoch.Message(3, 1, 2, 1, 1, 0, 1),
+            epoch.Message(4, 1, 1, 1, 1, 0, -1),
+        ]
+        results = epoch.process_messages(messages)
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0], epoch.EpochResult(3, -(2**63), "c449ee077b957854"))
+        self.assertEqual(results[1], epoch.EpochResult(4, 2**63 - 1, "1fe14169ec74b9c8"))
+
     def test_in_memory_transport(self):
         transport = epoch.InMemoryTransport()
         transport.send(epoch.Message(1, 1, 1, 1, 100, 0, 1))

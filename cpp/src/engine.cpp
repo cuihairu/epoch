@@ -1,7 +1,9 @@
 #include "epoch/engine.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <iomanip>
+#include <limits>
 #include <sstream>
 
 namespace epoch {
@@ -9,6 +11,27 @@ namespace epoch {
 namespace {
 constexpr std::uint64_t kFnvOffsetBasis = 0xcbf29ce484222325ULL;
 constexpr std::uint64_t kFnvPrime = 0x100000001b3ULL;
+
+// Accumulate into the signed int64 domain with two's-complement wrap. The protocol pins
+// the state domain to int64, so a payload that crosses the boundary must wrap rather than
+// leave the domain: unsigned arithmetic is always modular, and the bit pattern is decoded
+// back to a signed value without an out-of-range conversion (implementation-defined here).
+std::int64_t add_wrapped(std::int64_t state, std::int64_t payload)
+{
+    constexpr std::uint64_t kInt64MinBits = 0x8000000000000000ULL;
+    const std::uint64_t sum = static_cast<std::uint64_t>(state) + static_cast<std::uint64_t>(payload);
+    if (sum < kInt64MinBits)
+    {
+        return static_cast<std::int64_t>(sum);
+    }
+    const std::uint64_t magnitude = (~sum + 1ULL) & 0xFFFFFFFFFFFFFFFFULL;
+    if (magnitude == kInt64MinBits)
+    {
+        return std::numeric_limits<std::int64_t>::min();
+    }
+    return -static_cast<std::int64_t>(magnitude);
+}
+
 } // namespace
 
 std::string fnv1a64_hex(const std::string &input)
@@ -65,7 +88,7 @@ std::vector<EpochResult> process_messages(std::vector<Message> messages)
             results.push_back({current_epoch, state, hash});
             current_epoch = msg.epoch;
         }
-        state += msg.payload;
+        state = add_wrapped(state, msg.payload);
     }
 
     if (has_epoch)

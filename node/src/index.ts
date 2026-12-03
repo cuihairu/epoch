@@ -67,7 +67,9 @@ export function processMessages(messages: Message[]) {
       });
       currentEpoch = message.epoch;
     }
-    state += message.payload;
+    // Fold back into the signed int64 domain: the protocol pins the state domain to
+    // int64, so the stateHash input matches the other language implementations.
+    state = BigInt.asIntN(64, state + message.payload);
   }
 
   if (currentEpoch !== null) {

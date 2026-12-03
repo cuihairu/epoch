@@ -4,6 +4,7 @@
 #include "epoch/transport.h"
 
 #include <functional>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -141,6 +142,33 @@ bool test_in_memory_transport()
     return true;
 }
 
+bool test_engine_state_wraps_int64()
+{
+    // Both wrap directions are pinned here so the stateHash input cannot diverge from
+    // the other language implementations at the int64 boundary.
+    std::vector<epoch::Message> messages = {
+        {3, 1, 1, 1, 1, 0, std::numeric_limits<std::int64_t>::max()},
+        {3, 1, 2, 1, 1, 0, 1},
+        {4, 1, 1, 1, 1, 0, -1},
+    };
+    auto results = epoch::process_messages(messages);
+    if (results.size() != 2)
+    {
+        return false;
+    }
+    if (results[0].state != std::numeric_limits<std::int64_t>::min() ||
+        results[0].hash != "c449ee077b957854")
+    {
+        return false;
+    }
+    if (results[1].state != std::numeric_limits<std::int64_t>::max() ||
+        results[1].hash != "1fe14169ec74b9c8")
+    {
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 int main()
@@ -158,6 +186,10 @@ int main()
         return 1;
     }
     if (!test_engine_qos_descending())
+    {
+        return 1;
+    }
+    if (!test_engine_state_wraps_int64())
     {
         return 1;
     }

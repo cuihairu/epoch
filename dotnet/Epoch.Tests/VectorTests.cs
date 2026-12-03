@@ -107,6 +107,28 @@ public class VectorTests
     }
 
     [Fact]
+    public void ProcessMessagesWrapsInt64State()
+    {
+        // Pins the two's-complement wrap of the state accumulator at both boundaries,
+        // so the stateHash input cannot diverge from the other language implementations.
+        var messages = new List<Message>
+        {
+            new(3, 1, 1, 1, 1, 0, long.MaxValue),
+            new(3, 1, 2, 1, 1, 0, 1L),
+            new(4, 1, 1, 1, 1, 0, -1L)
+        };
+
+        var results = Engine.ProcessMessages(messages);
+        Assert.Equal(2, results.Count);
+        Assert.Equal(3, results[0].Epoch);
+        Assert.Equal(long.MinValue, results[0].State);
+        Assert.Equal("c449ee077b957854", results[0].Hash);
+        Assert.Equal(4, results[1].Epoch);
+        Assert.Equal(long.MaxValue, results[1].State);
+        Assert.Equal("1fe14169ec74b9c8", results[1].Hash);
+    }
+
+    [Fact]
     public void ActorIdCodecDefault()
     {
         var parts = new ActorIdParts(1, 2, 3, 4, 5);

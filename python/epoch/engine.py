@@ -7,6 +7,19 @@ FNV_OFFSET_BASIS = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
 FNV_MASK = 0xFFFFFFFFFFFFFFFF
 
+_INT64_MASK = 0xFFFFFFFFFFFFFFFF
+_INT64_SIGN_BIT = 1 << 63
+
+
+def _wrap_int64(value: int) -> int:
+    """Fold the accumulator back into the signed int64 domain (two's-complement wrap).
+
+    Python ints are arbitrary precision, but the protocol pins the state domain to
+    int64 so the stateHash input matches the other language implementations.
+    """
+    value &= _INT64_MASK
+    return value - (1 << 64) if value >= _INT64_SIGN_BIT else value
+
 
 @dataclass(frozen=True)
 class Message:
@@ -55,7 +68,7 @@ def process_messages(messages: Iterable[Message]) -> List[EpochResult]:
                 )
             )
             current_epoch = message.epoch
-        state += message.payload
+        state = _wrap_int64(state + message.payload)
 
     if current_epoch is not None:
         results.append(

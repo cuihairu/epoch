@@ -2,6 +2,7 @@ package epoch
 
 import (
 	"bufio"
+	"math"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -201,6 +202,26 @@ func TestActorIdCodecDefault(t *testing.T) {
 	decoded := DecodeActorId(value)
 	if decoded != parts {
 		t.Fatalf("actor id mismatch")
+	}
+}
+
+// Pins the two's-complement wrap of the state accumulator at both boundaries, so the
+// stateHash input cannot diverge from the other language implementations.
+func TestProcessMessagesWrapsInt64State(t *testing.T) {
+	messages := []Message{
+		{Epoch: 3, ChannelID: 1, SourceID: 1, SourceSeq: 1, Payload: math.MaxInt64},
+		{Epoch: 3, ChannelID: 1, SourceID: 2, SourceSeq: 1, Payload: 1},
+		{Epoch: 4, ChannelID: 1, SourceID: 1, SourceSeq: 1, Payload: -1},
+	}
+	results := ProcessMessages(messages)
+	if len(results) != 2 {
+		t.Fatalf("unexpected result count: %d", len(results))
+	}
+	if results[0].State != math.MinInt64 || results[0].Hash != "c449ee077b957854" {
+		t.Fatalf("upward wrap mismatch: %+v", results[0])
+	}
+	if results[1].State != math.MaxInt64 || results[1].Hash != "1fe14169ec74b9c8" {
+		t.Fatalf("downward wrap mismatch: %+v", results[1])
 	}
 }
 

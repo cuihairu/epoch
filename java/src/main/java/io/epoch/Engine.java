@@ -75,6 +75,8 @@ public final class Engine {
                 results.add(new EpochResult(currentEpoch, state, fnv1a64Hex("state:" + state)));
                 currentEpoch = message.epoch;
             }
+            // long wraps on overflow by contract: the protocol pins the state domain to
+            // int64 so the stateHash input matches the other language implementations.
             state += message.payload;
         }
 

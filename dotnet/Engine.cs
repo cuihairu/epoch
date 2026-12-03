@@ -87,6 +87,8 @@ public static class Engine
                 results.Add(new EpochResult(currentEpoch, state, Fnv1A64Hex($"state:{state}")));
                 currentEpoch = message.Epoch;
             }
+            // long wraps on overflow by contract (unchecked context): the protocol pins
+            // the state domain to int64 so the stateHash input matches the other languages.
             state += message.Payload;
         }
 
