@@ -4,7 +4,7 @@
 
 > 2026-12-03 外部对抗审查(只读,结论:需返工)。逐条带 file:line 证据;报告在旗舰 scratch `audit-reports/epoch.md`。
 
-- [ ] AUDIT-IRON [P1] 全局铁律①注释语言 FAIL:1 个文件,1 行中文注释(native/CMakeLists.txt:28)(2026-12-03 对抗审查,发现 ①)
+- [x] AUDIT-IRON [P1] 全局铁律①注释语言 FAIL:1 个文件,1 行中文注释(native/CMakeLists.txt:28)(2026-12-03 对抗审查,发现 ①)——已修：commit 24bf725（该行译为英文「Enable -fPIC on Linux/Unix so the Aeron static library can link into the shared epoch_aeron library」，语义不变；复检全仓非 docs tracked 文件 CJK 扫描 0 命中（`git ls-files` 除 docs/、todo.md、.github/、*.md|txt 共 76 文件）；native/build 重配置+重建+ctest 1/1 绿）
 
 - [ ] AUDIT-P2-1 [P2] `state` 累加器跨语言分叉
 
